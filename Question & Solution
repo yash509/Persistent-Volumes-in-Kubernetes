@@ -1,0 +1,121 @@
+Ques: 
+The Nautilus DevOps team is working on a Kubernetes template to deploy a web application on the cluster. There are some requirements to create/use persistent volumes to store the application code, and the template needs to be designed accordingly. Please find more details below:
+
+1. Create a PersistentVolume named as pv-nautilus. Configure the spec as storage class should be manual, set capacity to 4Gi, set access mode to ReadWriteOnce, volume type should be hostPath and set path to /mnt/devops (this directory is already created, you might not be able to access it directly, so you need not to worry about it).
+
+2. Create a PersistentVolumeClaim named as pvc-nautilus. Configure the spec as storage class should be manual, request 3Gi of the storage, set access mode to ReadWriteOnce.
+
+3. Create a pod named as pod-nautilus, mount the persistent volume you created with claim name pvc-nautilus at document root of the web server, the container within the pod should be named as container-nautilus using image httpd with latest tag only (remember to mention the tag i.e httpd:latest).
+
+4. Create a node port type service named web-nautilus using node port 30008 to expose the web server running within the pod.
+
+
+
+Soln:
+
+Step 1: Check the Cluster for exiting resources
+
+kubectl get ns
+kubectl get pods
+kubectl get pv
+kubectl get pvc
+kubectl get svc
+
+
+
+Step 2: Create the "pv.yaml" file as mentioned below:
+
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-nautilus
+spec:
+  capacity:
+    storage: 4Gi
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: manual
+  hostPath:
+    path: /mnt/devops
+	
+	
+	
+Step 3: Create the "pvc.yaml" file as mentioned below:
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-nautilus
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 3Gi
+  storageClassName: manual
+  
+  
+  
+Step 4: Create the "pod.yaml" file as mentioned below:
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-nautilus
+  labels:
+    app: xfusion
+spec:
+  containers:
+    - name: container-nautilus
+      image: httpd:latest
+      volumeMounts:
+        - name: nautilus-volume
+          mountPath: /mnt/devops
+      resources:
+        limits:
+          memory: "128Mi"
+          cpu: "500m"
+        requests:
+          memory: "64Mi"
+          cpu: "250m"
+  volumes:
+    - name: nautilus-volume
+      persistentVolumeClaim:
+        claimName: pvc-nautilus
+		
+		
+
+Step 5: Create the "svc.yaml" file as mentioned below:
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-nautilus
+  labels:
+    app: xfusion
+spec:
+  type: NodePort
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30008
+  selector:
+    app: xfusion
+	
+	
+	
+Step 6: Apply the CRDs:
+
+kubectl apply -f pv.yaml
+kubectl apply -f pvc.yaml
+kubectl apply -f pod.yaml
+kubectl apply -f svc.yaml
+
+
+
+Step 7: Verification:
+
+kubectl get pod
+kubectl get pv
+kubectl get pvc
+kubectl get svc
